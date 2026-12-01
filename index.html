@@ -2,11 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Do-It Dojo">
+<meta name="application-name" content="Do-It Dojo">
 <meta name="theme-color" content="#1d1b3a">
 <title>Do-It Dojo</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -137,7 +142,11 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:25}
 <script>
 'use strict';
 // ---------- data ----------
-const KEY = 'dojo-v1';
+// Release track and version (docs/RELEASING.md). tools/release.cjs sets DOJO_TRACK for each website; keep it 'stable' here.
+// Every track keeps its own save, because all hawkism.github.io sites share one browser storage.
+const DOJO_VERSION = '0.1', DOJO_TRACK = 'stable';
+const TRACK_NAME = {stable:'', beta:'Beta', alpha:'Alpha'}[DOJO_TRACK] || DOJO_TRACK;
+const KEY = DOJO_TRACK==='stable' ? 'dojo-v1' : 'dojo-'+DOJO_TRACK+'-v1';
 const BELTS = [ // [level, name, color]
   [1,'White','#f4f4f4'],[3,'Yellow','#ffd84a'],[5,'Orange','#ff9a3c'],[7,'Green','#45c96b'],[9,'Blue','#3f8cff'],
   [11,'Purple','#a55cff'],[13,'Red','#ff4545'],[15,'Brown','#8a5a33'],[18,'Black','#111']];
@@ -278,7 +287,7 @@ function render(){
 
 function welcome(){
   app.innerHTML=`<div class="center" style="margin-top:8vh">
-    <div style="font-size:90px">🥋</div><h1 style="margin:6px 0">Do-It Dojo</h1>
+    <div style="font-size:90px">🥋</div><h1 style="margin:6px 0">Do-It Dojo${TRACK_NAME?' <span style="font-size:18px;color:var(--heart)">'+TRACK_NAME+'</span>':''}</h1>
     <p class="muted" style="font-size:17px;line-height:1.5">Do real stuff. Get stronger.<br>Break boards. Beat the boss together.</p>
     <button class="btn wide" style="margin-top:20px" onclick="addPlayer()">Make my hero</button></div>`;
 }
@@ -319,7 +328,7 @@ function completeQuest(p, q, ev, mult){
 
 // ---------- video clips (saved in IndexedDB on this device) ----------
 let DB=null;
-function db(){ return DB || (DB=new Promise((ok,no)=>{const r=indexedDB.open('dojo-clips',1);
+function db(){ return DB || (DB=new Promise((ok,no)=>{const r=indexedDB.open(DOJO_TRACK==='stable'?'dojo-clips':'dojo-clips-'+DOJO_TRACK,1);
   r.onupgradeneeded=()=>r.result.createObjectStore('clips',{keyPath:'id'}); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error)})) }
 async function clipTx(mode, fn){const d=await db(); return new Promise((ok,no)=>{const tx=d.transaction('clips',mode), st=tx.objectStore('clips');
   const r=fn(st); tx.oncomplete=()=>ok(r&&r.result); tx.onerror=()=>no(tx.error)})}
@@ -884,7 +893,7 @@ function family(p){
       <div class="row"><button class="btn ghost" style="flex:1" id="snd">${S.sound?'🔊 Sound on':'🔇 Sound off'}</button>
       <button class="btn ghost" style="flex:1" id="ren">✏️ Rename ${esc(p.name)}</button></div>
       <div class="row" style="margin-top:10px"><button class="btn ghost" style="flex:1" id="del">🗑 Remove ${esc(p.name)}</button></div></div>
-    <p class="muted center" style="font-size:12px;margin-top:16px">Do-It Dojo v0.1 · saved on this device</p>`;
+    <p class="muted center" style="font-size:12px;margin-top:16px">Do-It Dojo ${TRACK_NAME?TRACK_NAME+' ':''}v${DOJO_VERSION} · saved on this device</p>`;
   app.querySelector('#snd').onclick=()=>{S.sound=!S.sound; save(); render()};
   app.querySelector('#ren').onclick=()=>{const n=prompt('New name', p.name); if(n&&n.trim()){p.name=n.trim().slice(0,14); save(); render()}};
   app.querySelector('#del').onclick=()=>{ if(confirm('Remove '+p.name+' and all their progress? This cannot be undone.')){
